@@ -11,12 +11,14 @@ use crate::curve::Curve;
 use crate::fan::{Fan, FanMode};
 use crate::plot::Geometry;
 
-const ACCENT: Color = Color::Rgb(0, 215, 255);
-const HOT: Color = Color::Rgb(255, 95, 95);
-const WARM: Color = Color::Rgb(255, 215, 0);
-const COOL: Color = Color::Rgb(0, 255, 135);
-const DIM: Color = Color::Rgb(110, 110, 130);
-const MANUAL: Color = Color::Rgb(255, 121, 198);
+// Ghostty palette (teal accent, sage cool, tan warm, rust hot) plus btop's matcha
+// sage/tan; eyeballed from the btop screenshot, not exact btop values.
+const ACCENT: Color = Color::Rgb(0x88, 0xb2, 0xac);
+const HOT: Color = Color::Rgb(0x93, 0x53, 0x4c);
+const WARM: Color = Color::Rgb(0xb1, 0xa9, 0x90);
+const COOL: Color = Color::Rgb(0x66, 0x90, 0x7d);
+const DIM: Color = Color::Rgb(0x86, 0x9a, 0xa2);
+const MANUAL: Color = Color::Rgb(0xb1, 0x8a, 0x73);
 
 fn rpm_color(ratio: f64) -> Color {
     if ratio < 0.45 {
@@ -84,12 +86,12 @@ pub fn draw(frame: &mut Frame, app: &App) {
 
 fn draw_title(frame: &mut Frame, area: Rect, app: &App) {
     let access = if app.is_root {
-        Span::styled(" CONTROL ", Style::new().fg(Color::Black).bg(COOL).bold())
+        Span::styled(" CONTROL ", Style::new().fg(COOL).reversed().bold())
     } else {
-        Span::styled(" READ-ONLY ", Style::new().fg(Color::Black).bg(WARM).bold())
+        Span::styled(" READ-ONLY ", Style::new().fg(WARM).reversed().bold())
     };
     let line = Line::from(vec![
-        Span::styled(" MACFAN ", Style::new().fg(Color::Black).bg(ACCENT).bold()),
+        Span::styled(" MACFAN ", Style::new().fg(ACCENT).reversed().bold()),
         Span::raw(" "),
         Span::styled(&app.model, Style::new().fg(Color::White).bold()),
         Span::raw("  "),
@@ -101,16 +103,16 @@ fn draw_title(frame: &mut Frame, area: Rect, app: &App) {
 fn mode_badge(mode: FanMode, curve_active: bool) -> Span<'static> {
     match mode {
         FanMode::Manual if curve_active => {
-            Span::styled(" CURVE ", Style::new().fg(Color::Black).bg(MANUAL).bold())
+            Span::styled(" CURVE ", Style::new().fg(MANUAL).reversed().bold())
         }
         FanMode::Manual => {
-            Span::styled(" MANUAL ", Style::new().fg(Color::Black).bg(MANUAL).bold())
+            Span::styled(" MANUAL ", Style::new().fg(MANUAL).reversed().bold())
         }
         FanMode::System => Span::styled(
             " SYSTEM ",
-            Style::new().fg(Color::Black).bg(Color::Rgb(150, 150, 255)).bold(),
+            Style::new().fg(Color::Blue).reversed().bold(),
         ),
-        FanMode::Auto => Span::styled(" AUTO ", Style::new().fg(Color::Black).bg(ACCENT).bold()),
+        FanMode::Auto => Span::styled(" AUTO ", Style::new().fg(ACCENT).reversed().bold()),
     }
 }
 
@@ -214,7 +216,7 @@ fn draw_temps(frame: &mut Frame, area: Rect, app: &App) {
     if app.curve_active {
         title_spans.push(Span::styled(
             " CURVE ",
-            Style::new().fg(Color::Black).bg(MANUAL).bold(),
+            Style::new().fg(MANUAL).reversed().bold(),
         ));
         title_spans.push(Span::raw(" "));
     }
@@ -296,9 +298,10 @@ fn curve_row_line(curve: &Curve, temp: Option<f32>) -> Line<'static> {
     Line::from(spans)
 }
 
-const GRID: Color = Color::Rgb(55, 55, 70);
-const FILL: Color = Color::Rgb(24, 24, 36);
-const FILL_ACTIVE: Color = Color::Rgb(44, 26, 46);
+const GRID: Color = Color::Rgb(0x5f, 0x78, 0x82);
+// No background tint: a fixed RGB fill clashes with the terminal theme.
+const FILL: Color = Color::Reset;
+const FILL_ACTIVE: Color = Color::Reset;
 const Y_GUTTER: u16 = 5;
 
 fn draw_curve_plot(frame: &mut Frame, area: Rect, app: &App) {
@@ -340,7 +343,7 @@ fn draw_curve_plot(frame: &mut Frame, area: Rect, app: &App) {
 fn plot_title(app: &App) -> Line<'static> {
     let mut spans = vec![Span::styled(" fan curve ", Style::new().fg(Color::White).bold())];
     if app.curve_active {
-        spans.push(Span::styled(" CURVE ", Style::new().fg(Color::Black).bg(MANUAL).bold()));
+        spans.push(Span::styled(" CURVE ", Style::new().fg(MANUAL).reversed().bold()));
     } else {
         spans.push(Span::styled(" inactive — press c to apply ", Style::new().fg(DIM).italic()));
     }
@@ -348,7 +351,7 @@ fn plot_title(app: &App) -> Line<'static> {
         if app.curve_active {
             spans.push(Span::raw(" "));
         }
-        spans.push(Span::styled(" LOCKED ", Style::new().fg(Color::Black).bg(WARM).bold()));
+        spans.push(Span::styled(" LOCKED ", Style::new().fg(WARM).reversed().bold()));
     }
     let focus = if app.dragging { app.selected_point } else { app.hover.or(app.selected_point) };
     if let Some(p) = focus.and_then(|i| app.curve.points().get(i)) {
@@ -420,7 +423,7 @@ fn draw_curve(frame: &mut Frame, geo: &Geometry, app: &App) {
                     y1: 0.0,
                     x2: t,
                     y2: 100.0,
-                    color: Color::Rgb(0, 110, 130),
+                    color: GRID,
                 });
             }
             let (Some(first), Some(last)) = (points.first(), points.last()) else {
@@ -597,7 +600,7 @@ fn draw_footer(frame: &mut Frame, area: Rect) {
     let text = fit_items(KEYS.iter().filter_map(|k| k.footer), keys.width as usize);
     frame.render_widget(Paragraph::new(Span::styled(text, Style::new().fg(DIM))), keys);
     frame.render_widget(
-        Paragraph::new(Span::styled(HELP_HINT, Style::new().fg(Color::Black).bg(ACCENT).bold())),
+        Paragraph::new(Span::styled(HELP_HINT, Style::new().fg(ACCENT).reversed().bold())),
         hint,
     );
 }
